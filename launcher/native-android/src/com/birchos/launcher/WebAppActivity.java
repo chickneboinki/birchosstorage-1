@@ -399,6 +399,9 @@ public class WebAppActivity extends Activity {
   }
 
   static final String ALL_JS = SPOOF + ";\n" + PROFILE_BYPASS + ";\n" + NO_POPUPS + ";\n" + CHALLENGE + ";\n" + VIDEO_FIX;
+  /** Same scripts without the profile auto-skip: opening the app from its tile shows the "who's watching" page (login is kept). */
+  static final String ALL_JS_NO_PROFILE_SKIP = SPOOF + ";\n" + NO_POPUPS + ";\n" + CHALLENGE + ";\n" + VIDEO_FIX;
+  boolean profBypass;
 
   /** One bridge call instead of five; skipped for bundled local pages (e.g. qaisifyy) that don't need site workarounds. */
   void injectAll(WebView v) {
@@ -406,7 +409,7 @@ public class WebAppActivity extends Activity {
       Uri u = Uri.parse(v.getUrl() == null ? "" : v.getUrl());
       if (MainActivity.HOST.equals(u.getHost()) || "about".equals(u.getScheme())) return;
     } catch (Throwable ignored) {}
-    v.evaluateJavascript(ALL_JS, null);
+    v.evaluateJavascript(profBypass ? ALL_JS : ALL_JS_NO_PROFILE_SKIP, null);
   }
 
   WebResourceResponse injectHtml(String url) {
@@ -635,6 +638,8 @@ public class WebAppActivity extends Activity {
     setContentView(root); hideBars(root);
     String url = getIntent().getStringExtra("url");
     if (url != null) { try { homeBase = base(Uri.parse(url).getHost()); } catch (Throwable t) { homeBase = ""; } }
+    // Continue-watching opens a deep link on the real site (not the bundled app tile): keep skipping the profile page for those
+    try { profBypass = url != null && !MainActivity.HOST.equals(Uri.parse(url).getHost()); } catch (Throwable t) { profBypass = false; }
     web.loadUrl(url == null ? "about:blank" : url);
     String ctl = "ask each time";
     try { ctl = getSharedPreferences("birch", MODE_PRIVATE).getString("webctl", "ask each time"); } catch (Throwable ignored) {}
