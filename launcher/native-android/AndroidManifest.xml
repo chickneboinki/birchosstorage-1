@@ -7,7 +7,7 @@
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-feature android:name="android.software.leanback" android:required="false" />
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-  <application android:label="Birch OS" android:icon="@drawable/banner" android:banner="@drawable/banner" android:hardwareAccelerated="true" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+  <application android:label="Birch OS" android:icon="@drawable/banner" android:banner="@drawable/banner" android:hardwareAccelerated="true" android:largeHeap="true" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:stateNotNeeded="true" android:screenOrientation="landscape" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
