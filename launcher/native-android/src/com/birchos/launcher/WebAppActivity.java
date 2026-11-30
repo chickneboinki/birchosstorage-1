@@ -475,6 +475,8 @@ public class WebAppActivity extends Activity {
         String sc = u.getScheme();
         if (!("http".equals(sc) || "https".equals(sc))) return true;
         if (Dl.pkgUrl(u)) { installApk(u.toString(), web.getSettings().getUserAgentString()); return true; }
+        // Player ads hijack clicks and redirect the player's frame to an ad page: ignore click-initiated navigations inside frames.
+        if (!r.isForMainFrame() && r.hasGesture()) return true;
         if (MainActivity.HOST.equals(u.getHost())) return false;
         if (r.isForMainFrame() && !homeBase.isEmpty() && !homeBase.equals(base(u.getHost()))) {
           if ("birchos.local".equals(homeBase) || homeBase.isEmpty()) { homeBase = base(u.getHost()); return false; }
@@ -503,6 +505,15 @@ public class WebAppActivity extends Activity {
             || host.contains("fingerprint") || path.contains("cf-chl") || path.contains("/cdn-cgi/challenge")) {
           return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
         }
+        if (host.endsWith("srchpositive.com")) {
+          return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+        }
+        try {
+          String acc = r.getRequestHeaders() == null ? null : r.getRequestHeaders().get("Accept");
+          if (!r.isForMainFrame() && r.hasGesture() && acc != null && acc.contains("text/html")) {
+            return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(new byte[0]));
+          }
+        } catch (Throwable ignored) {}
         if (MainActivity.HOST.equals(u.getHost())) return Assets.open(WebAppActivity.this, u.getPath());
         if (r.isForMainFrame() && isMoviesHost(u.getHost()) && ("http".equals(u.getScheme()) || "https".equals(u.getScheme()))) {
           WebResourceResponse injected = injectHtml(u.toString());
@@ -819,8 +830,11 @@ public class WebAppActivity extends Activity {
     runOnUiThread(() -> {
       try {
         passingKey = true;
-        super.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
-        super.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+        // OK/Enter on a player we can't reach becomes Space (toggles play/pause) - a real click would trigger the player's ad redirect
+        int send = (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+            || code == KeyEvent.KEYCODE_MEDIA_PLAY || code == KeyEvent.KEYCODE_MEDIA_PAUSE) ? KeyEvent.KEYCODE_SPACE : code;
+        super.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, send));
+        super.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, send));
       } catch (Throwable ignored) {}
       passingKey = false;
     });
