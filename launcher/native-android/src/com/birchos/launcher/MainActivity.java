@@ -110,6 +110,8 @@ public class MainActivity extends Activity {
       Splash.chime();
     } catch (Throwable t) { splashView = null; go.run(); return; }
     rootFrame.postDelayed(go, 750);
+    // safety: if the app never actually opened (launch failed), don't leave the launcher covered and unresponsive
+    rootFrame.postDelayed(() -> clearSplash(), 3500);
   }
 
   long lastStopAt;
