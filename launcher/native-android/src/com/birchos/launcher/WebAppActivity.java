@@ -488,6 +488,12 @@ public class WebAppActivity extends Activity {
         }
         return false;
       }
+      @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+        // The page's renderer died (usually out of memory while the site retries a stalled stream).
+        // Returning true keeps the app alive; reopen this page fresh instead of crashing the launcher.
+        recoverFromRendererDeath();
+        return true;
+      }
       @Override public void onPageStarted(WebView v, String url, Bitmap f) { injectAll(v); }
       @Override public void onPageFinished(WebView v, String url) {
         injectAll(v);
@@ -653,6 +659,29 @@ public class WebAppActivity extends Activity {
     } else {
       showChooser();
     }
+  }
+
+  private boolean recovering;
+  void recoverFromRendererDeath() {
+    if (recovering) return;
+    recovering = true;
+    try {
+      android.content.SharedPreferences sp = getSharedPreferences("birch", MODE_PRIVATE);
+      long now = System.currentTimeMillis(), last = sp.getLong("rgone", 0);
+      sp.edit().putLong("rgone", now).apply();
+      Toast.makeText(this, "Page ran out of memory - reloading", Toast.LENGTH_SHORT).show();
+      if (now - last > 8000) {
+        // fresh activity + fresh renderer, same page
+        android.content.Intent i = new android.content.Intent(getIntent());
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        startActivity(i);
+      }
+    } catch (Throwable ignored) {}
+    finish();
+  }
+  @Override public void onTrimMemory(int level) {
+    super.onTrimMemory(level);
+    try { if (level >= TRIM_MEMORY_RUNNING_LOW && web != null) web.clearCache(false); } catch (Throwable ignored) {}
   }
 
   @Override protected void onPause() {

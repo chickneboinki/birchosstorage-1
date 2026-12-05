@@ -61,6 +61,12 @@ public class MainActivity extends Activity {
     CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
     web.setBackgroundColor(0xFF000000);
     web.setWebViewClient(new WebViewClient() {
+      @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+        // renderer died: rebuild the launcher UI instead of taking the whole app down
+        try { rootFrame.removeView(v); v.destroy(); } catch (Throwable ignored) {}
+        runOnUiThread(() -> { try { recreate(); } catch (Throwable t) { finish(); } });
+        return true;
+      }
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
         Uri u = req.getUrl();
         if (!HOST.equals(u.getHost())) return null;
