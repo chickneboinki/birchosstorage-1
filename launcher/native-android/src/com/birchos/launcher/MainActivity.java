@@ -255,7 +255,11 @@ public class MainActivity extends Activity {
       try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
       catch (Throwable t) { return VERSION; }
     }
-    @JavascriptInterface public void setPicture(String js) { Pic.js = js; }
+    @JavascriptInterface public void setPicture(String js) {
+      Pic.js = js;
+      try { java.io.File f = new java.io.File(getFilesDir(), "pic.js");
+        if (js == null || js.isEmpty()) f.delete(); else { java.io.FileOutputStream o = new java.io.FileOutputStream(f); o.write(js.getBytes("UTF-8")); o.close(); } } catch (Throwable ignored) {}
+    }
     @JavascriptInterface public void setWebControl(String mode) { try { getSharedPreferences("birch", MODE_PRIVATE).edit().putString("webctl", mode == null ? "ask each time" : mode).apply(); } catch (Throwable ignored) {} }
     @JavascriptInterface public void setKeepScreenOn(boolean on) {
       runOnUiThread(() -> {

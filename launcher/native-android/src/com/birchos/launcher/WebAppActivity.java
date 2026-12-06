@@ -292,6 +292,10 @@ public class WebAppActivity extends Activity {
   WebView web;
   View fullView, cursor, chooser;
   FrameLayout root, fsLayer;
+  static {
+    // Web apps run in their own process: if the page eats all memory only this process dies, the launcher survives.
+    try { if (android.os.Build.VERSION.SDK_INT >= 28) WebView.setDataDirectorySuffix("web"); } catch (Throwable ignored) {}
+  }
   FrameLayout splash;
   long splashAt;
   void endSplash() {
@@ -389,6 +393,14 @@ public class WebAppActivity extends Activity {
     return p.length <= 2 ? host : p[p.length - 2] + "." + p[p.length - 1];
   }
 
+  static boolean isAdHost(String h) {
+    String[] ads = {"doubleclick.net","googlesyndication.com","googleadservices.com","adservice.google","popads.net","popcash.net",
+      "propellerads.com","exoclick.com","exosrv.com","adsterra.com","juicyads.com","trafficjunky.com","onclickads.net","histats.com",
+      "adnxs.com","taboola.com","outbrain.com","mgid.com","revcontent.com","clickadu.com","hilltopads.net","a-ads.com","monetag.com",
+      "adcash.com","richpush.co","pushwhy.com","yllix.com","bidvertiser.com","tsyndicate.com"};
+    for (String a : ads) if (h.endsWith(a) || h.contains(a)) return true;
+    return false;
+  }
   static boolean isMoviesHost(String host) {
     if (host == null) return false;
     return host.contains("birchos-tv") || host.contains("lovable.app");
@@ -452,7 +464,6 @@ public class WebAppActivity extends Activity {
     root = new FrameLayout(this);
     root.setBackgroundColor(0xFF000000);
     web = new WebView(this);
-    web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
@@ -497,6 +508,8 @@ public class WebAppActivity extends Activity {
       @Override public void onPageFinished(WebView v, String url) {
         injectAll(v);
         v.evaluateJavascript(WATCH_JS, null);
+        if (Pic.js == null) { try { java.io.File f = new java.io.File(getFilesDir(), "pic.js");
+          if (f.exists()) { byte[] b = new byte[(int) f.length()]; java.io.FileInputStream in = new java.io.FileInputStream(f); in.read(b); in.close(); Pic.js = new String(b, "UTF-8"); } } catch (Throwable ignored) {} }
         if (Pic.js != null) v.evaluateJavascript(Pic.js, null);
         persistCookies();
         endSplash();
@@ -513,7 +526,7 @@ public class WebAppActivity extends Activity {
             || path.contains("cf-chl") || path.contains("/cdn-cgi/challenge")) {
           return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
         }
-        if (host.endsWith("srchpositive.com")) {
+        if (host.endsWith("srchpositive.com") || isAdHost(host)) {
           return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
         }
         if (MainActivity.HOST.equals(u.getHost())) return Assets.open(WebAppActivity.this, u.getPath());
@@ -700,6 +713,7 @@ public class WebAppActivity extends Activity {
       web.destroy();
     } catch (Throwable ignored) {}
     super.onDestroy();
+    if (!recovering) { try { android.os.Process.killProcess(android.os.Process.myPid()); } catch (Throwable ignored) {} }
   }
   @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) hideBars(getWindow().getDecorView()); }
 
