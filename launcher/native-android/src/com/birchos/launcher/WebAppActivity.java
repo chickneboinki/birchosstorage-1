@@ -479,7 +479,6 @@ public class WebAppActivity extends Activity {
         if (!("http".equals(sc) || "https".equals(sc))) return true;
         if (Dl.pkgUrl(u)) { installApk(u.toString(), web.getSettings().getUserAgentString()); return true; }
         // Player ads hijack clicks and redirect the player's frame to an ad page: ignore click-initiated navigations inside frames.
-        if (!r.isForMainFrame() && r.hasGesture()) return true;
         if (MainActivity.HOST.equals(u.getHost())) return false;
         if (r.isForMainFrame() && !homeBase.isEmpty() && !homeBase.equals(base(u.getHost()))) {
           if ("birchos.local".equals(homeBase) || homeBase.isEmpty()) { homeBase = base(u.getHost()); return false; }
@@ -511,18 +510,12 @@ public class WebAppActivity extends Activity {
             || host.contains("challenges.cloudflare") || host.contains("turnstile")
             || host.contains("captcha") || host.contains("funcaptcha") || host.contains("arkoselabs")
             || host.contains("datadome") || host.contains("perimeterx") || host.contains("px-cdn")
-            || host.contains("fingerprint") || path.contains("cf-chl") || path.contains("/cdn-cgi/challenge")) {
+            || path.contains("cf-chl") || path.contains("/cdn-cgi/challenge")) {
           return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
         }
         if (host.endsWith("srchpositive.com")) {
           return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
         }
-        try {
-          String acc = r.getRequestHeaders() == null ? null : r.getRequestHeaders().get("Accept");
-          if (!r.isForMainFrame() && r.hasGesture() && acc != null && acc.contains("text/html")) {
-            return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(new byte[0]));
-          }
-        } catch (Throwable ignored) {}
         if (MainActivity.HOST.equals(u.getHost())) return Assets.open(WebAppActivity.this, u.getPath());
         if (r.isForMainFrame() && isMoviesHost(u.getHost()) && ("http".equals(u.getScheme()) || "https".equals(u.getScheme()))) {
           WebResourceResponse injected = injectHtml(u.toString());
